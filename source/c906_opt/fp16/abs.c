@@ -31,21 +31,21 @@ int shl_c906_abs_fp16(struct csinn_tensor *input, struct csinn_tensor *output,
 
     asm volatile(
         "1:\n\t"
-        "vsetvli        t0, %3, e16, m2\n\t"
-        "vle.v          v8, (%2)\n\t"
+        "vsetvli        t0, %2, e16, m2\n\t"
+        "vle.v          v8, (%1)\n\t"
         "slli           t1, t0, 1\n\t"
-        "add            %2, %2, t1\n\t"
+        "add            %1, %1, t1\n\t"
         "vfsgnjx.vv     v8, v8, v8\n\t"
         "vse.v          v8, (%0)\n\t"
         "add            %0, %0, t1\n\t"
-        "sub            %3, %3, t0\n\t"
-        "bnez           %3, 1b\n\t"
+        "sub            %2, %2, t0\n\t"
+        "bnez           %2, 1b\n\t"
 
-        : "=r"(output_data)  // %0
-        : "0"(output_data),  // %1
-          "r"(input_data),   // %2
-          "r"(size)          // %3
-        : "v8", "v9", "t0", "t1");
+        : "+&r"(output_data),  // %0
+          "+&r"(input_data),   // %1
+          "+&r"(size)          // %2
+        :
+        : "v8", "v9", "t0", "t1", "memory");
     // requantize
     shl_rvv_siso_op_requantize_fp16(input, output);
     return CSINN_TRUE;
