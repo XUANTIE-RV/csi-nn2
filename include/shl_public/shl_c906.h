@@ -24,7 +24,11 @@
 void shl_c906_reset_fcsr();
 int shl_c906_get_fcsr();
 
-/* hardware performance */
+/*
+ * These accessors read C906 counter CSRs directly. Enable the counters and
+ * grant the current privilege level access before calling them. Access can
+ * trap when a counter is unavailable or access is denied.
+ */
 struct shl_c906_hpm {
     size_t inst;
     size_t cycle;
