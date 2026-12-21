@@ -75,7 +75,7 @@
 .endm
 
 gemm_int8_ncxhwx_4xpack2n:
-    addi            sp, sp, -56
+    addi            sp, sp, -64
     sd              s0, 0(sp)
     sd              s1, 8(sp)
     sd              s2, 16(sp)
@@ -83,9 +83,11 @@ gemm_int8_ncxhwx_4xpack2n:
     sd              s4, 32(sp)
     sd              s9, 40(sp)
     sd              s10, 48(sp)
+    csrrwi          t0, vxrm, 0
+    sd              t0, 56(sp)
 
-    ld              t5, 56(sp)
-    ld              t6, 64(sp)
+    ld              t5, 64(sp)
+    ld              t6, 72(sp)
 
     vsetvli         zero, a4, e32, m4   // vl = pack2n = 16
 
@@ -479,6 +481,8 @@ pack2nx1_end:
     add             a3, a3, s0
 
 pack2n_end:
+    ld              t0, 56(sp)
+    csrw            vxrm, t0
     ld              s0, 0(sp)
     ld              s1, 8(sp)
     ld              s2, 16(sp)
@@ -486,7 +490,7 @@ pack2n_end:
     ld              s4, 32(sp)
     ld              s9, 40(sp)
     ld              s10, 48(sp)
-    addi            sp, sp, 56
+    addi            sp, sp, 64
 
     ret
 
@@ -547,7 +551,7 @@ pack2n_end:
 
 
 gemm_int8_ncxhwx_4xpackn:
-    addi            sp, sp, -56
+    addi            sp, sp, -64
     sd              s0, 0(sp)
     sd              s1, 8(sp)
     sd              s2, 16(sp)
@@ -555,9 +559,11 @@ gemm_int8_ncxhwx_4xpackn:
     sd              s4, 32(sp)
     sd              s9, 40(sp)
     sd              s10, 48(sp)
+    csrrwi          t0, vxrm, 0
+    sd              t0, 56(sp)
 
-    ld              t5, 56(sp)
-    ld              t6, 64(sp)
+    ld              t5, 64(sp)
+    ld              t6, 72(sp)
 
     vsetvli         zero, a4, e32, m2   // vl = packn = 8
 
@@ -911,6 +917,8 @@ packnx1_end:
     add             a0, a0, a4
 
 packn_end:
+    ld              t0, 56(sp)
+    csrw            vxrm, t0
     ld              s0, 0(sp)
     ld              s1, 8(sp)
     ld              s2, 16(sp)
@@ -918,7 +926,7 @@ packn_end:
     ld              s4, 32(sp)
     ld              s9, 40(sp)
     ld              s10, 48(sp)
-    addi            sp, sp, 56
+    addi            sp, sp, 64
 
     ret
     .end
