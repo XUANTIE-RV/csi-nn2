@@ -759,7 +759,7 @@ void shl_rvv_u8_to_i16(const uint8_t *input, int16_t *output, int32_t z1, float 
           "=r"(length)   // %6
         : "0"(input), "1"(output), "2"(z1), "3"(z2), "4"(s1), "5"(s2), "6"(length)
         : "v0", "v1", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "t0", "t1", "t2", "ft0",
-          "ft1", "fa0");
+          "ft1", "fa0", "memory");
 #elif defined RVV_0_7_1
     asm volatile(
         "beqz           %6, 2f\n\t"
@@ -798,7 +798,7 @@ void shl_rvv_u8_to_i16(const uint8_t *input, int16_t *output, int32_t z1, float 
           "=r"(length)   // %6
         : "0"(input), "1"(output), "2"(z1), "3"(z2), "4"(s1), "5"(s2), "6"(length)
         : "v0", "v1", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "t0", "t1", "t2", "ft0",
-          "ft1", "fa0");
+          "ft1", "fa0", "memory");
 #endif
 }
 
@@ -848,7 +848,7 @@ void shl_rvv_i16_to_u8(const int16_t *input, uint8_t *output, int32_t z1, float 
           "=r"(length)   // %6
         : "0"(input), "1"(output), "2"(z1), "3"(z2), "4"(s1), "5"(s2), "6"(length)
         : "v0", "v1", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "t0", "t1", "t2", "ft0",
-          "ft1", "fa0");
+          "ft1", "fa0", "memory");
 #elif defined RVV_0_7_1
     asm volatile(
         "beqz           %6, 2f\n\t"
@@ -888,7 +888,7 @@ void shl_rvv_i16_to_u8(const int16_t *input, uint8_t *output, int32_t z1, float 
           "=r"(length)   // %6
         : "0"(input), "1"(output), "2"(z1), "3"(z2), "4"(s1), "5"(s2), "6"(length)
         : "v0", "v1", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "t0", "t1", "t2", "ft0",
-          "ft1", "fa0");
+          "ft1", "fa0", "memory");
 #endif
 }
 
@@ -929,7 +929,8 @@ void shl_rvv_u8_to_f32(const uint8_t *input, float *output, int32_t offset, floa
           "=r"(scale),   // %3
           "=r"(length)   // %4
         : "0"(input), "1"(output), "2"(offset), "3"(scale), "4"(length)
-        : "v0", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "fa0", "t0", "t1");
+        : "v0", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "fa0", "t0", "t1",
+          "memory");
 #elif defined RVV_0_7_1
     asm volatile(
         "beqz           %4, 2f\n\t"
@@ -961,7 +962,8 @@ void shl_rvv_u8_to_f32(const uint8_t *input, float *output, int32_t offset, floa
           "=r"(scale),   // %3
           "=r"(length)   // %4
         : "0"(input), "1"(output), "2"(offset), "3"(scale), "4"(length)
-        : "v0", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "fa0", "t0", "t1");
+        : "v0", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "fa0", "t0", "t1",
+          "memory");
 #endif
 }
 
@@ -992,7 +994,7 @@ void shl_rvv_f32_to_u8(const float *input, uint8_t *output, int32_t offset, floa
         "vnclipu.wi     v0, v2, 0\n\t"  // u16 -> u8
 
         "vse8.v         v0, (%1)\n\t"
-        "add            %1, %1, t1\n\t"
+        "add            %1, %1, t0\n\t"
         "sub            %4, %4, t0\n\t"
         "bgtz           %4, 1b\n\t"
 
@@ -1004,7 +1006,8 @@ void shl_rvv_f32_to_u8(const float *input, uint8_t *output, int32_t offset, floa
           "=r"(scale),   // %3
           "=r"(length)   // %4
         : "0"(input), "1"(output), "2"(offset), "3"(scale), "4"(length)
-        : "v0", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "fa0", "t0", "t1");
+        : "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "fa0", "t0",
+          "t1", "memory");
 #elif defined RVV_0_7_1
     asm volatile(
         "beqz           %4, 2f\n\t"
@@ -1026,7 +1029,7 @@ void shl_rvv_f32_to_u8(const float *input, uint8_t *output, int32_t offset, floa
         "vnclipu.vi     v0, v2, 0\n\t"  // u16 -> u8
 
         "vse.v          v0, (%1)\n\t"
-        "add            %1, %1, t1\n\t"
+        "add            %1, %1, t0\n\t"
         "sub            %4, %4, t0\n\t"
         "bgtz           %4, 1b\n\t"
 
@@ -1038,7 +1041,8 @@ void shl_rvv_f32_to_u8(const float *input, uint8_t *output, int32_t offset, floa
           "=r"(scale),   // %3
           "=r"(length)   // %4
         : "0"(input), "1"(output), "2"(offset), "3"(scale), "4"(length)
-        : "v0", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "fa0", "t0", "t1");
+        : "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "fa0", "t0",
+          "t1", "memory");
 #endif
 }
 
