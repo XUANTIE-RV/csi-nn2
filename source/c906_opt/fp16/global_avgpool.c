@@ -82,7 +82,7 @@ int shl_c906_global_avgpool2d_fp16(struct csinn_tensor *input, struct csinn_tens
               "=r"(in_c),         // %3
               "=r"(in_hw)         // %4
             : "0"(input_data), "1"(output_data), "2"(batch), "3"(in_c), "4"(in_hw)
-            : "cc", "memory", "v2", "v3", "v4", "v5", "t0", "t1", "t2", "ft0", "ft1");
+            : "cc", "memory", "v2", "v3", "v4", "v5", "t0", "t1", "t2", "t5", "t6", "ft0", "ft1");
     } else {
         asm volatile(
             "vsetvli        zero, zero, e16, m2\n\t"
