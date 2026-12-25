@@ -265,16 +265,15 @@ static inline void gemm_dot_4x4_fp32(float *dst, const float *sa, const float *s
             vfloat32m1_t _acc33 = vmv_v_v_f32m1(_acc03, vlmax);
 
             int c = 0;
-            while (c < K) {
-                int vl = vsetvl_e32m1(K - c);
-                vfloat32m1_t _a0 = vle32_v_f32m1(a0_ptr + c, vl);
-                vfloat32m1_t _a1 = vle32_v_f32m1(a1_ptr + c, vl);
-                vfloat32m1_t _a2 = vle32_v_f32m1(a2_ptr + c, vl);
-                vfloat32m1_t _a3 = vle32_v_f32m1(a3_ptr + c, vl);
-                vfloat32m1_t _b0 = vle32_v_f32m1(b0_ptr + c, vl);
-                vfloat32m1_t _b1 = vle32_v_f32m1(b1_ptr + c, vl);
-                vfloat32m1_t _b2 = vle32_v_f32m1(b2_ptr + c, vl);
-                vfloat32m1_t _b3 = vle32_v_f32m1(b3_ptr + c, vl);
+            while (c + vlmax <= K) {
+                vfloat32m1_t _a0 = vle32_v_f32m1(a0_ptr + c, vlmax);
+                vfloat32m1_t _a1 = vle32_v_f32m1(a1_ptr + c, vlmax);
+                vfloat32m1_t _a2 = vle32_v_f32m1(a2_ptr + c, vlmax);
+                vfloat32m1_t _a3 = vle32_v_f32m1(a3_ptr + c, vlmax);
+                vfloat32m1_t _b0 = vle32_v_f32m1(b0_ptr + c, vlmax);
+                vfloat32m1_t _b1 = vle32_v_f32m1(b1_ptr + c, vlmax);
+                vfloat32m1_t _b2 = vle32_v_f32m1(b2_ptr + c, vlmax);
+                vfloat32m1_t _b3 = vle32_v_f32m1(b3_ptr + c, vlmax);
 
                 _acc00 = vfmacc_vv_f32m1(_acc00, _a0, _b0, vlmax);
                 _acc10 = vfmacc_vv_f32m1(_acc10, _a1, _b0, vlmax);
@@ -295,7 +294,7 @@ static inline void gemm_dot_4x4_fp32(float *dst, const float *sa, const float *s
                 _acc13 = vfmacc_vv_f32m1(_acc13, _a1, _b3, vlmax);
                 _acc23 = vfmacc_vv_f32m1(_acc23, _a2, _b3, vlmax);
                 _acc33 = vfmacc_vv_f32m1(_acc33, _a3, _b3, vlmax);
-                c += vl;
+                c += vlmax;
             }
 
             int idx00 = (i + 0) * ldc + (j + 0);
@@ -400,6 +399,33 @@ static inline void gemm_dot_4x4_fp32(float *dst, const float *sa, const float *s
             _sum23 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), _acc23, _sum23, vlmax);
             _sum33 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), _acc33, _sum33, vlmax);
 
+            if (c < K) {
+                int vl = vsetvl_e32m1(K - c);
+                vfloat32m1_t _a0 = vle32_v_f32m1(a0_ptr + c, vl);
+                vfloat32m1_t _a1 = vle32_v_f32m1(a1_ptr + c, vl);
+                vfloat32m1_t _a2 = vle32_v_f32m1(a2_ptr + c, vl);
+                vfloat32m1_t _a3 = vle32_v_f32m1(a3_ptr + c, vl);
+                vfloat32m1_t _b0 = vle32_v_f32m1(b0_ptr + c, vl);
+                vfloat32m1_t _b1 = vle32_v_f32m1(b1_ptr + c, vl);
+                vfloat32m1_t _b2 = vle32_v_f32m1(b2_ptr + c, vl);
+                vfloat32m1_t _b3 = vle32_v_f32m1(b3_ptr + c, vl);
+                _sum00 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a0, _b0, vl), _sum00, vl);
+                _sum10 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a1, _b0, vl), _sum10, vl);
+                _sum20 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a2, _b0, vl), _sum20, vl);
+                _sum30 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a3, _b0, vl), _sum30, vl);
+                _sum01 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a0, _b1, vl), _sum01, vl);
+                _sum11 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a1, _b1, vl), _sum11, vl);
+                _sum21 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a2, _b1, vl), _sum21, vl);
+                _sum31 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a3, _b1, vl), _sum31, vl);
+                _sum02 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a0, _b2, vl), _sum02, vl);
+                _sum12 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a1, _b2, vl), _sum12, vl);
+                _sum22 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a2, _b2, vl), _sum22, vl);
+                _sum32 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a3, _b2, vl), _sum32, vl);
+                _sum03 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a0, _b3, vl), _sum03, vl);
+                _sum13 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a1, _b3, vl), _sum13, vl);
+                _sum23 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a2, _b3, vl), _sum23, vl);
+                _sum33 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a3, _b3, vl), _sum33, vl);
+            }
             dst[idx00] = vfmv_f_s_f32m1_f32(_sum00);
             dst[idx10] = vfmv_f_s_f32m1_f32(_sum10);
             dst[idx20] = vfmv_f_s_f32m1_f32(_sum20);
@@ -435,19 +461,18 @@ static inline void gemm_dot_4x4_fp32(float *dst, const float *sa, const float *s
             vfloat32m1_t _acc30 = vmv_v_v_f32m1(_acc00, vlmax);
 
             int c = 0;
-            while (c < K) {
-                int vl = vsetvl_e32m1(K - c);
-                vfloat32m1_t _a0 = vle32_v_f32m1(a0_ptr + c, vl);
-                vfloat32m1_t _a1 = vle32_v_f32m1(a1_ptr + c, vl);
-                vfloat32m1_t _a2 = vle32_v_f32m1(a2_ptr + c, vl);
-                vfloat32m1_t _a3 = vle32_v_f32m1(a3_ptr + c, vl);
-                vfloat32m1_t _b0 = vle32_v_f32m1(b0_ptr + c, vl);
+            while (c + vlmax <= K) {
+                vfloat32m1_t _a0 = vle32_v_f32m1(a0_ptr + c, vlmax);
+                vfloat32m1_t _a1 = vle32_v_f32m1(a1_ptr + c, vlmax);
+                vfloat32m1_t _a2 = vle32_v_f32m1(a2_ptr + c, vlmax);
+                vfloat32m1_t _a3 = vle32_v_f32m1(a3_ptr + c, vlmax);
+                vfloat32m1_t _b0 = vle32_v_f32m1(b0_ptr + c, vlmax);
 
                 _acc00 = vfmacc_vv_f32m1(_acc00, _a0, _b0, vlmax);
                 _acc10 = vfmacc_vv_f32m1(_acc10, _a1, _b0, vlmax);
                 _acc20 = vfmacc_vv_f32m1(_acc20, _a2, _b0, vlmax);
                 _acc30 = vfmacc_vv_f32m1(_acc30, _a3, _b0, vlmax);
-                c += vl;
+                c += vlmax;
             }
 
             int idx00 = (i + 0) * ldc + (j + 0);
@@ -477,6 +502,18 @@ static inline void gemm_dot_4x4_fp32(float *dst, const float *sa, const float *s
             _sum20 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), _acc20, _sum20, vlmax);
             _sum30 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), _acc30, _sum30, vlmax);
 
+            if (c < K) {
+                int vl = vsetvl_e32m1(K - c);
+                vfloat32m1_t _a0 = vle32_v_f32m1(a0_ptr + c, vl);
+                vfloat32m1_t _a1 = vle32_v_f32m1(a1_ptr + c, vl);
+                vfloat32m1_t _a2 = vle32_v_f32m1(a2_ptr + c, vl);
+                vfloat32m1_t _a3 = vle32_v_f32m1(a3_ptr + c, vl);
+                vfloat32m1_t _b0 = vle32_v_f32m1(b0_ptr + c, vl);
+                _sum00 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a0, _b0, vl), _sum00, vl);
+                _sum10 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a1, _b0, vl), _sum10, vl);
+                _sum20 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a2, _b0, vl), _sum20, vl);
+                _sum30 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a3, _b0, vl), _sum30, vl);
+            }
             dst[idx00] = vfmv_f_s_f32m1_f32(_sum00);
             dst[idx10] = vfmv_f_s_f32m1_f32(_sum10);
             dst[idx20] = vfmv_f_s_f32m1_f32(_sum20);
@@ -501,19 +538,18 @@ static inline void gemm_dot_4x4_fp32(float *dst, const float *sa, const float *s
             vfloat32m1_t _acc03 = vmv_v_v_f32m1(_acc00, vlmax);
 
             int c = 0;
-            while (c < K) {
-                int vl = vsetvl_e32m1(K - c);
-                vfloat32m1_t _a0 = vle32_v_f32m1(a0_ptr + c, vl);
-                vfloat32m1_t _b0 = vle32_v_f32m1(b0_ptr + c, vl);
-                vfloat32m1_t _b1 = vle32_v_f32m1(b1_ptr + c, vl);
-                vfloat32m1_t _b2 = vle32_v_f32m1(b2_ptr + c, vl);
-                vfloat32m1_t _b3 = vle32_v_f32m1(b3_ptr + c, vl);
+            while (c + vlmax <= K) {
+                vfloat32m1_t _a0 = vle32_v_f32m1(a0_ptr + c, vlmax);
+                vfloat32m1_t _b0 = vle32_v_f32m1(b0_ptr + c, vlmax);
+                vfloat32m1_t _b1 = vle32_v_f32m1(b1_ptr + c, vlmax);
+                vfloat32m1_t _b2 = vle32_v_f32m1(b2_ptr + c, vlmax);
+                vfloat32m1_t _b3 = vle32_v_f32m1(b3_ptr + c, vlmax);
 
                 _acc00 = vfmacc_vv_f32m1(_acc00, _a0, _b0, vlmax);
                 _acc01 = vfmacc_vv_f32m1(_acc01, _a0, _b1, vlmax);
                 _acc02 = vfmacc_vv_f32m1(_acc02, _a0, _b2, vlmax);
                 _acc03 = vfmacc_vv_f32m1(_acc03, _a0, _b3, vlmax);
-                c += vl;
+                c += vlmax;
             }
 
             int idx00 = (i + 0) * ldc + (j + 0);
@@ -543,6 +579,18 @@ static inline void gemm_dot_4x4_fp32(float *dst, const float *sa, const float *s
             _sum02 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), _acc02, _sum02, vlmax);
             _sum03 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), _acc03, _sum03, vlmax);
 
+            if (c < K) {
+                int vl = vsetvl_e32m1(K - c);
+                vfloat32m1_t _a0 = vle32_v_f32m1(a0_ptr + c, vl);
+                vfloat32m1_t _b0 = vle32_v_f32m1(b0_ptr + c, vl);
+                vfloat32m1_t _b1 = vle32_v_f32m1(b1_ptr + c, vl);
+                vfloat32m1_t _b2 = vle32_v_f32m1(b2_ptr + c, vl);
+                vfloat32m1_t _b3 = vle32_v_f32m1(b3_ptr + c, vl);
+                _sum00 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a0, _b0, vl), _sum00, vl);
+                _sum01 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a0, _b1, vl), _sum01, vl);
+                _sum02 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a0, _b2, vl), _sum02, vl);
+                _sum03 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a0, _b3, vl), _sum03, vl);
+            }
             dst[idx00] = vfmv_f_s_f32m1_f32(_sum00);
             dst[idx01] = vfmv_f_s_f32m1_f32(_sum01);
             dst[idx02] = vfmv_f_s_f32m1_f32(_sum02);
@@ -557,12 +605,12 @@ static inline void gemm_dot_4x4_fp32(float *dst, const float *sa, const float *s
             vfloat32m1_t _acc00 = vfmv_v_f_f32m1(0.0f, vlmax);
 
             int c = 0;
-            while (c < K) {
-                int vl = vsetvl_e32m1(K - c);
-                vfloat32m1_t _a0 = vle32_v_f32m1(a0_ptr + c, vl);
-                vfloat32m1_t _b0 = vle32_v_f32m1(b0_ptr + c, vl);
+            while (c + vlmax <= K) {
+                vfloat32m1_t _a0 = vle32_v_f32m1(a0_ptr + c, vlmax);
+                vfloat32m1_t _b0 = vle32_v_f32m1(b0_ptr + c, vlmax);
+
                 _acc00 = vfmacc_vv_f32m1(_acc00, _a0, _b0, vlmax);
-                c += vl;
+                c += vlmax;
             }
 
             int idx00 = (i + 0) * ldc + (j + 0);
@@ -576,6 +624,13 @@ static inline void gemm_dot_4x4_fp32(float *dst, const float *sa, const float *s
             }
 
             _sum00 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), _acc00, _sum00, vlmax);
+
+            if (c < K) {
+                int vl = vsetvl_e32m1(K - c);
+                vfloat32m1_t _a0 = vle32_v_f32m1(a0_ptr + c, vl);
+                vfloat32m1_t _b0 = vle32_v_f32m1(b0_ptr + c, vl);
+                _sum00 = vfredosum_vs_f32m1_f32m1(vundefined_f32m1(), vfmul_vv_f32m1(_a0, _b0, vl), _sum00, vl);
+            }
             dst[idx00] = vfmv_f_s_f32m1_f32(_sum00);
         }
     }
