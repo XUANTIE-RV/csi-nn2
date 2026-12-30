@@ -57,43 +57,43 @@ int shl_rvv_layer_norm_fp16(struct csinn_tensor *input, struct csinn_tensor *out
         norm_size *= input->dim[i];
     }
 
-    __fp16 *tmp = (__fp16 *)shl_mem_alloc(norm_size * sizeof(__fp16));
+    float *tmp = (float *)shl_mem_alloc(norm_size * sizeof(float));
     for (int b = 0; b < batches; b++) {
         __fp16 *input_ptr = input_data + b * norm_size;
         __fp16 *output_ptr = output_data + b * norm_size;
 
-        vfloat16m1_t _sum1 = vfmv_v_f_f16m1(0.0f, 1);
+        vfloat32m1_t _sum1 = vfmv_v_f_f32m1(0.0f, 1);
         __fp16 *in0 = input_ptr;
         int size = norm_size;
         while (size > 0) {
             int vl = vsetvl_e16m1(size);
             vfloat16m1_t _in = vle16_v_f16m1(in0, vl);
             in0 += vl;
-            _sum1 = vfredusum_vs_f16m1_f16m1(vundefined_f16m1(), _in, _sum1, vl);
+            vfloat32m2_t _in_f32 = vfwcvt_f_f_v_f32m2(_in, vl);
+            _sum1 = vfredusum_vs_f32m2_f32m1(vundefined_f32m1(), _in_f32, _sum1, vl);
             size -= vl;
         }
-        __fp16 sum1 = vfmv_f_s_f16m1_f16(_sum1);
-        __fp16 mean = sum1 / norm_size;
+        float sum1 = vfmv_f_s_f32m1_f32(_sum1);
+        float mean = sum1 / norm_size;
 
         vfloat32m1_t _sum2 = vfmv_v_f_f32m1(0.0f, 1);
-        __fp16 *t0 = tmp;
+        float *t0 = tmp;
         in0 = input_ptr;
         size = norm_size;
         while (size > 0) {
             int vl = vsetvl_e16m1(size);
             vfloat16m1_t _in = vle16_v_f16m1(in0, vl);
             in0 += vl;
-            vfloat16m1_t _tmp = vfsub_vf_f16m1(_in, mean, vl);
-            vse16_v_f16m1(t0, _tmp, vl);
+            vfloat32m2_t _in_f32 = vfwcvt_f_f_v_f32m2(_in, vl);
+            vfloat32m2_t _tmp = vfsub_vf_f32m2(_in_f32, mean, vl);
+            vse32_v_f32m2(t0, _tmp, vl);
             t0 += vl;
-            vfloat16m1_t _div = vfdiv_vf_f16m1(_tmp, norm_size, vl);
-            vfloat16m1_t _mul = vfmul_vv_f16m1(_div, _tmp, vl);
-            vfloat32m2_t _mul_w = vfwcvt_f_f_v_f32m2(_mul, vl);
+            vfloat32m2_t _mul_w = vfmul_vv_f32m2(_tmp, _tmp, vl);
             _sum2 = vfredusum_vs_f32m2_f32m1(vundefined_f32m1(), _mul_w, _sum2, vl);
             size -= vl;
         }
-        float var = vfmv_f_s_f32m1_f32(_sum2);
-        __fp16 std = sqrt(var + params->epsilon);
+        float var = vfmv_f_s_f32m1_f32(_sum2) / norm_size;
+        float std = sqrt(var + params->epsilon);
 
         __fp16 *g0 = gamma_data;
         __fp16 *b0 = beta_data;
@@ -101,15 +101,15 @@ int shl_rvv_layer_norm_fp16(struct csinn_tensor *input, struct csinn_tensor *out
         size = norm_size;
         while (size > 0) {
             int vl = vsetvl_e16m1(size);
-            vfloat16m1_t _tmp = vle16_v_f16m1(t0, vl);
+            vfloat32m2_t _tmp = vle32_v_f32m2(t0, vl);
             t0 += vl;
-            vfloat16m1_t _gamma = vle16_v_f16m1(g0, vl);
+            vfloat32m2_t _gamma = vfwcvt_f_f_v_f32m2(vle16_v_f16m1(g0, vl), vl);
             g0 += vl;
-            vfloat16m1_t _beta = vle16_v_f16m1(b0, vl);
+            vfloat32m2_t _beta = vfwcvt_f_f_v_f32m2(vle16_v_f16m1(b0, vl), vl);
             b0 += vl;
-            vfloat16m1_t _tmp2 = vfdiv_vf_f16m1(_tmp, std, vl);
-            vfloat16m1_t _res = vfmacc_vv_f16m1(_beta, _tmp2, _gamma, vl);
-            vse16_v_f16m1(output_ptr, _res, vl);
+            vfloat32m2_t _tmp2 = vfdiv_vf_f32m2(_tmp, std, vl);
+            vfloat32m2_t _res = vfmacc_vv_f32m2(_beta, _tmp2, _gamma, vl);
+            vse16_v_f16m1(output_ptr, vfncvt_f_f_w_f16m1(_res, vl), vl);
             output_ptr += vl;
             size -= vl;
         }
